@@ -265,6 +265,16 @@ impl TryFrom<&str> for PcodeOp {
     }
 }
 
+impl std::str::FromStr for PcodeOp {
+    type Err = Error;
+
+    /// Reads the same names as `PcodeOp::try_from`, so that
+    /// `"INT_ADD".parse()` works too.
+    fn from_str(s: &str) -> Result<Self> {
+        Self::try_from(s)
+    }
+}
+
 impl TryFrom<String> for PcodeOp {
     type Error = Error;
 
@@ -426,5 +436,11 @@ mod tests {
         assert_eq!(op, PcodeOp::Int2comp);
         let op2: PcodeOp = String::from("float_int2float").try_into().unwrap();
         assert_eq!(op2, PcodeOp::FloatInt2float);
+    }
+
+    #[test]
+    fn names_parse_as_they_convert() {
+        assert_eq!("INT_ADD".parse::<PcodeOp>().unwrap(), PcodeOp::IntAdd);
+        assert!("NOT_AN_OP".parse::<PcodeOp>().is_err());
     }
 }

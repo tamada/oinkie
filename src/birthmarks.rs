@@ -99,6 +99,16 @@ impl TryFrom<&str> for BirthmarkType {
     }
 }
 
+impl std::str::FromStr for BirthmarkType {
+    type Err = Error;
+
+    /// Reads the same names as `BirthmarkType::try_from`, so that
+    /// `"op-3gram-set".parse()` works too.
+    fn from_str(s: &str) -> Result<Self> {
+        Self::try_from(s)
+    }
+}
+
 impl BirthmarkType {
     /// Every birthmark family, with k-grams for each k from 1 up to `max_k`.
     ///
@@ -712,6 +722,16 @@ impl TryFrom<&str> for AnalysisType {
 
     fn try_from(name: &str) -> Result<Self> {
         Self::try_from(name.to_string())
+    }
+}
+
+impl std::str::FromStr for AnalysisType {
+    type Err = Error;
+
+    /// Reads the same names as `AnalysisType::try_from`, so that
+    /// `"op-3gram-set-jaccard".parse()` works too.
+    fn from_str(s: &str) -> Result<Self> {
+        Self::try_from(s)
     }
 }
 
@@ -1673,5 +1693,20 @@ mod tests {
             Birthmark::try_from(not_utf8).unwrap_err(),
             Error::Json(..)
         ));
+    }
+
+    #[test]
+    fn names_parse_as_they_convert() {
+        for name in ["fc-set", "OP-3gram-set", "op-0gram-set", "nonsense"] {
+            assert_eq!(
+                name.parse::<BirthmarkType>().ok(),
+                BirthmarkType::try_from(name).ok(),
+                "{name}"
+            );
+        }
+        let parsed: AnalysisType = "op-3gram-set-jaccard".parse().unwrap();
+        assert_eq!(parsed.birthmark(), &BirthmarkType::OpKgramSet(3));
+        assert_eq!(parsed.algorithm(), &Algorithm::Jaccard);
+        assert!("op-set".parse::<AnalysisType>().is_err());
     }
 }
