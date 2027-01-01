@@ -7,12 +7,11 @@ keeps answering 503, so the difference is taken from time: a link is reported
 when it still answers 503 in a later run, a week after the first. Every other
 failure is reported at once.
 
-Usage: hold_unavailable.py REPORT STATE
-
-REPORT is lychee's Markdown report, rewritten without the links held back.
-STATE is a JSON object from each link that answers 503 to when it was first
-seen doing so, in UTC. It is read if it exists, and written for the next run; a
-link that no longer answers 503 leaves it, and starts again if it comes back.
+Takes no arguments, and works on two files under the current directory. REPORT
+is lychee's Markdown report, rewritten without the links held back. STATE is a
+JSON object from each link that answers 503 to when it was first seen doing so,
+in UTC. It is read if it exists, and written for the next run; a link that no
+longer answers 503 leaves it, and starts again if it comes back.
 
 Prints `report=true` when something is left to report, and `report=false`
 otherwise, for $GITHUB_OUTPUT.
@@ -20,9 +19,13 @@ otherwise, for $GITHUB_OUTPUT.
 
 import json
 import re
-import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+# Fixed rather than taken from the command line: link-rot.yaml is the only
+# caller, and a path from outside could name any file to overwrite.
+REPORT = Path("lychee/out.md")
+STATE = Path("unavailable-links.json")
 
 # A failed link in lychee's Markdown: `* [503] <https://...> (at 1:2) | ...`.
 # The brackets hold a status code, or a word such as ERROR or TIMEOUT.
@@ -74,13 +77,12 @@ def without_empty_headings(text):
 
 
 def main():
-    report, state = Path(sys.argv[1]), Path(sys.argv[2])
-    seen = json.loads(state.read_text(encoding="utf-8")) if state.exists() else {}
+    seen = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
     text, seen, left = review(
-        report.read_text(encoding="utf-8"), seen, datetime.now(timezone.utc)
+        REPORT.read_text(encoding="utf-8"), seen, datetime.now(timezone.utc)
     )
-    report.write_text(text, encoding="utf-8")
-    state.write_text(json.dumps(seen, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    REPORT.write_text(text, encoding="utf-8")
+    STATE.write_text(json.dumps(seen, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print("report=%s" % ("true" if left else "false"))
 
 

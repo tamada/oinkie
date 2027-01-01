@@ -84,7 +84,7 @@ jobs:
           EXIT_CODE: ${{ steps.lychee.outputs.exit_code }}
         run: |
           case "$EXIT_CODE" in
-            0 | 2) python3 .github/scripts/hold_unavailable.py lychee/out.md unavailable-links.json >> "$GITHUB_OUTPUT" ;;
+            0 | 2) python3 .github/scripts/hold_unavailable.py >> "$GITHUB_OUTPUT" ;;
             *) echo "report=true" >> "$GITHUB_OUTPUT" ;;
           esac
 

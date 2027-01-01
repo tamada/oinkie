@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Tests for hold_unavailable.py."""
 
+import contextlib
+import io
+import json
+import os
 import sys
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from hold_unavailable import review  # noqa: E402
+from hold_unavailable import REPORT, STATE, main, review  # noqa: E402
 
 NOW = datetime(2026, 12, 28, 10, 57, tzinfo=timezone.utc)
 DOWN = "https://doi.org/10.1007/978-3-540-30144-8_34"
@@ -75,6 +80,22 @@ class HoldUnavailable(unittest.TestCase):
         self.assertIn("Errors in b.md\n\n" + line(404, GONE), text)
         self.assertNotIn(line(503, DOWN), text)
         self.assertEqual(text.count("* <%s>" % DOWN), 1)
+
+    def test_the_files_are_rewritten_and_the_result_printed(self):
+        before = os.getcwd()
+        self.addCleanup(os.chdir, before)
+        with tempfile.TemporaryDirectory() as directory:
+            os.chdir(directory)
+            REPORT.parent.mkdir()
+            for _ in range(2):
+                REPORT.write_text(report(a=[line(503, DOWN)]), encoding="utf-8")
+                printed = io.StringIO()
+                with contextlib.redirect_stdout(printed):
+                    main()
+                self.assertEqual(printed.getvalue(), "report=false\n")
+                self.assertEqual(list(json.loads(STATE.read_text())), [DOWN])
+            self.assertNotIn(line(503, DOWN), REPORT.read_text(encoding="utf-8"))
+            os.chdir(before)
 
 
 if __name__ == "__main__":
