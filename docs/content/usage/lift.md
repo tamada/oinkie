@@ -232,7 +232,7 @@ Here is an example of the generated JSON file:
 ### JSON Property Descriptions
 
 * **`program`**: The name of the lifted program.
-* **`path`**: The absolute path to the generated JSON file.
+* **`path`**: The path of the binary the program was lifted from, not of this JSON file.
 * **`symbols`**: A mapping of instruction memory addresses to resolved function/external API names.
 * **`functions`**: An array of objects representing each identified function in the binary.
   * **`name`**: The name of the function.

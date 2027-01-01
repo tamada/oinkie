@@ -121,7 +121,7 @@ Which pairs of the given files to compare (`-s`, `--strategy`): `all-and-self`, 
 
 ### Birthmark file
 
-A birthmark as JSON, named `{stem}_{hash}.json` after the lifted program it came from, so that two programs with the same name do not overwrite each other. Written by `extract`, and by `run` into the score directory's `birthmarks/`. Its functions are under the key `elements`, a name kept from before the terms above were settled, so that every file written before still reads.
+A birthmark as JSON, named `{stem}_{hash}.json` after the lifted program it came from, so that two programs with the same name do not overwrite each other. Written by `extract`, and by `run` into the score directory's `birthmarks/`. Its functions are under the key `elements`, a name kept from before the terms above were settled, so that every file written before still reads. [The Birthmark JSON Schema](../usage/extract#-the-birthmark-json-schema) describes every property.
 
 ### Score directory
 

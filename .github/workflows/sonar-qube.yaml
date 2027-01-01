@@ -13,8 +13,12 @@ jobs:
   sonarqube:
     name: SonarQube
     runs-on: ubuntu-latest
-    # A pull request from a fork is not given SONAR_TOKEN, so the scan could
-    # only fail there. Skipped instead, which says what happened.
+    permissions:
+      contents: read
+      # What the authentication step below asks GitHub for an identity with.
+      id-token: write
+    # A pull request from a fork is not given `id-token: write`, so the scan
+    # could only fail there. Skipped instead, which says what happened.
     if: >-
       github.event_name == 'push' ||
       github.event.pull_request.head.repo.full_name == github.repository
@@ -71,6 +75,17 @@ jobs:
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
 
+      # SonarQube Cloud issues a token for this run alone, and the action
+      # exports it as SONAR_TOKEN for the scan. Right before the scan, since
+      # the token lasts 30 minutes. The organization has to allow it:
+      # Administration > Organization settings > Analysis.
+      - name: Authenticate to SonarQube Cloud
+        id: auth
+        uses: SonarSource/sonarqube-auth-action@v1
+
+      # The organization and the project are the ones the token was issued for:
+      # no other project accepts it.
+      #
       # What is analysed is given here, in the workflow, rather than in a
       # sonar-project.properties or the server's settings.
       #
@@ -91,12 +106,10 @@ jobs:
       # - the two reports are the ones the steps above wrote.
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@v8
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
           args: >
-            -Dsonar.organization=tamada
-            -Dsonar.projectKey=tamada_oinkie
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
             -Dsonar.projectName=oinkie
             -Dsonar.sourceEncoding=UTF-8
             -Dsonar.sources=src,cli,assets/lifters,.github/scripts

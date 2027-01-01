@@ -13,6 +13,8 @@ on:
   workflow_dispatch:
 
 permissions:
+  # To read what the previous run recorded.
+  actions: read
   contents: read
   issues: write
 
@@ -56,13 +58,50 @@ jobs:
             './**/*.md'
           fail: false
 
+      # A 503 is reported only when it lasts into the next weekly run; see the
+      # script. What one run saw reaches the next as an artifact rather than
+      # through the cache, which is evicted after seven days unused.
+      - name: Fetch what answered 503 last time
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=unavailable-links&per_page=100" \
+            --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == env.BRANCH)]
+              | sort_by(.created_at) | last | .id // empty')
+          if [ -n "$id" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > unavailable.zip
+            unzip -o unavailable.zip
+          else
+            echo "nothing recorded yet"
+          fi
+
+      # lychee exits with 2 when links fail. Any other failure is its own, its
+      # report lists no links, and what was recorded is left as it is.
+      - name: Hold back what may only be down
+        id: rot
+        env:
+          EXIT_CODE: ${{ steps.lychee.outputs.exit_code }}
+        run: |
+          case "$EXIT_CODE" in
+            0 | 2) python3 .github/scripts/hold_unavailable.py >> "$GITHUB_OUTPUT" ;;
+            *) echo "report=true" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Record what answered 503
+        uses: actions/upload-artifact@v4
+        with:
+          name: unavailable-links
+          path: unavailable-links.json
+          if-no-files-found: ignore
+
       # Without this the job opens a new issue every Monday for as long as a
       # link stays broken, so a site that goes away for a month leaves four
       # issues saying the same thing. Finding the open one first turns the
       # weekly run into an update.
       - name: Find the open link-rot issue, if there is one
         id: existing
-        if: steps.lychee.outputs.exit_code != 0
+        if: steps.rot.outputs.report == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Matched exactly rather than by label, so that this needs no repository
@@ -84,7 +123,7 @@ jobs:
           fi
 
       - name: Say what rotted
-        if: steps.lychee.outputs.exit_code != 0
+        if: steps.rot.outputs.report == 'true'
         uses: peter-evans/create-issue-from-file@v5
         with:
           title: External links have rotted

@@ -368,7 +368,7 @@ fn fold_group(
         functions: Summary::of(&per_file),
         elements: Summary::of(&lengths),
         empty,
-        empty_ratio: (!lengths.is_empty()).then(|| empty as f64 / lengths.len() as f64),
+        empty_ratio: (!lengths.is_empty()).then_some(empty as f64 / lengths.len() as f64),
         vocabulary: counts.len(),
         occurrences,
         top,
