@@ -33,6 +33,9 @@ pub fn oinkie::birthmarks::BirthmarkType::fmt(&self, &mut core::fmt::Formatter<'
 impl core::fmt::Display for oinkie::birthmarks::BirthmarkType
 pub fn oinkie::birthmarks::BirthmarkType::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for oinkie::birthmarks::BirthmarkType
+impl core::str::traits::FromStr for oinkie::birthmarks::BirthmarkType
+pub type oinkie::birthmarks::BirthmarkType::Err = oinkie::Error
+pub fn oinkie::birthmarks::BirthmarkType::from_str(&str) -> oinkie::Result<Self>
 impl serde_core::ser::Serialize for oinkie::birthmarks::BirthmarkType
 pub fn oinkie::birthmarks::BirthmarkType::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl<'de> serde_core::de::Deserialize<'de> for oinkie::birthmarks::BirthmarkType
@@ -82,6 +85,9 @@ pub fn oinkie::birthmarks::AnalysisType::try_from(&str) -> oinkie::Result<Self>
 impl core::convert::TryFrom<alloc::string::String> for oinkie::birthmarks::AnalysisType
 pub type oinkie::birthmarks::AnalysisType::Error = oinkie::Error
 pub fn oinkie::birthmarks::AnalysisType::try_from(alloc::string::String) -> oinkie::Result<Self>
+impl core::str::traits::FromStr for oinkie::birthmarks::AnalysisType
+pub type oinkie::birthmarks::AnalysisType::Err = oinkie::Error
+pub fn oinkie::birthmarks::AnalysisType::from_str(&str) -> oinkie::Result<Self>
 pub struct oinkie::birthmarks::Birthmark
 impl oinkie::birthmarks::Birthmark
 pub fn oinkie::birthmarks::Birthmark::birthmark_type(&self) -> &oinkie::birthmarks::BirthmarkType
