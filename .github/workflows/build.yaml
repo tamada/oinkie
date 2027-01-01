@@ -101,6 +101,7 @@ jobs:
         run: |
           python3 .github/scripts/test_check_links.py
           python3 .github/scripts/check_links.py
+          python3 .github/scripts/test_hold_unavailable.py
 
       # publish.yaml copies this directory into every release archive, and
       # nothing else looks at it, so a move would be found while cutting a
