@@ -80,8 +80,12 @@ jobs:
       # the token lasts 30 minutes. The organization has to allow it:
       # Administration > Organization settings > Analysis.
       - name: Authenticate to SonarQube Cloud
+        id: auth
         uses: SonarSource/sonarqube-auth-action@v1
 
+      # The organization and the project are the ones the token was issued for:
+      # no other project accepts it.
+      #
       # What is analysed is given here, in the workflow, rather than in a
       # sonar-project.properties or the server's settings.
       #
@@ -104,8 +108,8 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@v8
         with:
           args: >
-            -Dsonar.organization=tamada
-            -Dsonar.projectKey=tamada_oinkie
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
             -Dsonar.projectName=oinkie
             -Dsonar.sourceEncoding=UTF-8
             -Dsonar.sources=src,cli,assets/lifters,.github/scripts
