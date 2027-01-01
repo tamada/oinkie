@@ -67,3 +67,74 @@ To list all possible birthmark configurations supported by your current installa
 ```sh
 oinkie info
 ```
+
+---
+
+## 📄 The Birthmark JSON Schema
+
+`extract` writes one birthmark file per program. This is the `op-seq` birthmark of a program with one function:
+
+```json
+{
+  "metadata": {
+    "file_name": "hello_clang",
+    "path": "testdata/bin/hello_clang",
+    "extracted_at": "2026-10-04T23:52:49.936659Z",
+    "duration": 62958,
+    "birthmark_type": "OpSeq",
+    "ir": "ghidra-pcode"
+  },
+  "elements": [
+    {
+      "name": "entry",
+      "data": {
+        "Seq": ["CALL", "COPY", "COPY", "RETURN"]
+      }
+    }
+  ]
+}
+```
+
+### JSON Property Descriptions
+
+* **`metadata`**: What the birthmark was extracted from, and how.
+  * **`file_name`**: The file name of the binary, the last component of `path`.
+  * **`path`**: The path of the binary the program was lifted from, as the lifter recorded it.
+  * **`extracted_at`**: When the birthmark was extracted, in UTC (RFC 3339).
+  * **`duration`**: How long the extraction took, in nanoseconds.
+  * **`birthmark_type`**: Which birthmark this is, spelled as in the table below.
+  * **`ir`**: The intermediate representation the program was lifted to: `ghidra-pcode`, `ida-microcode`, `binary-ninja-llil`, `binary-ninja-mlil` or `binary-ninja-hlil`. A file without it is read as `ghidra-pcode`.
+* **`elements`**: An array with one object for each function of the program, in the lifted program's order.
+  * **`name`**: The name of the function, as the lifter recorded it.
+  * **`data`**: The elements of the function: an object with a single key, which says how they are held.
+
+Two birthmarks can be compared only when both `birthmark_type` and `ir` are the same.
+
+### `birthmark_type` and `data`
+
+The birthmark type decides the key in `data`. For \\(k\\)-grams, `birthmark_type` is an object holding \\(k\\), shown here for \\(k = 3\\).
+
+| `-b` | `birthmark_type` | Key in `data` |
+| --- | --- | --- |
+| `op-seq` | `"OpSeq"` | `Seq` |
+| `op-set` | `"OpSet"` | `Set` |
+| `op-freq` | `"OpFreq"` | `Freq` |
+| `fc-seq` | `"FcSeq"` | `Seq` |
+| `fc-set` | `"FcSet"` | `Set` |
+| `fc-freq` | `"FcFreq"` | `Freq` |
+| `op-3gram-seq` | `{"OpKgramSeq": 3}` | `KgramSeq` |
+| `op-3gram-set` | `{"OpKgramSet": 3}` | `KgramSet` |
+| `op-3gram-freq` | `{"OpKgramFreq": 3}` | `KgramFreq` |
+
+Under each key, the function above is written as:
+
+| Key | Value | Example |
+| --- | --- | --- |
+| `Seq` | The elements in order, repeats included. | `["CALL", "COPY", "COPY", "RETURN"]` |
+| `Set` | Each distinct element once, sorted. | `["CALL", "COPY", "RETURN"]` |
+| `Freq` | An object from each element to how often it occurs, sorted by element. | `{"CALL": 1, "COPY": 2, "RETURN": 1}` |
+| `KgramSeq` | The \\(k\\)-grams in order, repeats included, each an array of \\(k\\) operations. | `[["CALL", "COPY", "COPY"], ["COPY", "COPY", "RETURN"]]` |
+| `KgramSet` | Each distinct \\(k\\)-gram once, sorted. | `[["CALL", "COPY", "COPY"], ["COPY", "COPY", "RETURN"]]` |
+| `KgramFreq` | An array of `[k-gram, count]` pairs, sorted by \\(k\\)-gram. | `[[["CALL", "COPY", "COPY"], 1], [["COPY", "COPY", "RETURN"], 1]]` |
+
+The elements are operation names for the `op` types and the names of the called functions for the `fc` types. A function with no elements has an empty array or object. A `Freq` or `KgramFreq` that lists the same element twice is refused when the file is read.
