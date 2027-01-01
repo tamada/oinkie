@@ -39,6 +39,11 @@ jobs:
       # do not rot the way a conference site does. Nothing links to
       # academia.edu or ResearchGate, which answer the same way: CiNii, a DOI
       # or arXiv instead.
+      #
+      # --accept: lychee's default, and 503. A 503 says that the server cannot
+      # answer now, not that the page is gone, and an outage outlasts the few
+      # seconds the retries wait. A link that is gone answers 404 or 410, or
+      # its host does not answer at all, and each of those is reported.
       - name: Check external links
         id: lychee
         uses: lycheeverse/lychee-action@v2
@@ -52,6 +57,7 @@ jobs:
             --scheme http
             --exclude '^https://dl\.acm\.org/'
             --exclude '^https://coveralls\.io/'
+            --accept '100..=103,200..=299,503'
             --max-retries 3
             './**/*.md'
           fail: false
